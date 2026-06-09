@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: energy-telemetry-postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: post123
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/postgres/init-scripts:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: energy-telemetry-redis
+    command:
+      - redis-server
+      - --requirepass
+      - "123456"
+      - --appendonly
+      - "yes"
+    ports:
+      - "6379:6379"

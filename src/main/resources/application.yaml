@@ -1,0 +1,81 @@
+# Quarkus 主配置文件。启用 quarkus-config-yaml 后，应用会自动读取 application.yaml。
+quarkus:
+  http:
+    # HTTP 服务端口，Quarkus dev/test/prod 都会读取该配置。
+    port: 8080
+
+  jackson:
+    # Jackson 序列化时忽略 null 字段，减少 REST 响应噪声。
+    serialization-inclusion: non-null
+
+  datasource:
+    devservices:
+      # 关闭 Quarkus Dev Services，避免本机已有 PostgreSQL/Redis 时又自动拉起临时容器。
+      enabled: false
+
+    # main 是业务主数据源。这里连接同一个 postgres18-pgvector 实例的 etp_main，用于验证 named datasource。
+    main:
+      db-kind: postgresql
+      username: postgres
+      password: post123
+      jdbc:
+        url: jdbc:postgresql://localhost:5432/etp_main
+        max-size: 8
+
+    # telemetry 是遥测数据源。这里连接同一个 PostgreSQL 实例的 etp_telemetry。
+    telemetry:
+      db-kind: postgresql
+      username: postgres
+      password: post123
+      jdbc:
+        url: jdbc:postgresql://localhost:5432/etp_telemetry
+        max-size: 12
+
+    # report 是报表数据源。这里连接同一个 PostgreSQL 实例的 etp_report。
+    report:
+      db-kind: postgresql
+      username: postgres
+      password: post123
+      jdbc:
+        url: jdbc:postgresql://localhost:5432/etp_report
+        max-size: 8
+
+  flyway:
+    # Flyway 针对 main 数据源启动时自动迁移主数据表结构。
+    main:
+      migrate-at-start: true
+      locations: db/migration/main
+
+    # Flyway 针对 telemetry 数据源启动时自动迁移遥测表结构。
+    telemetry:
+      migrate-at-start: true
+      locations: db/migration/telemetry
+
+    # Flyway 针对 report 数据源启动时自动迁移报表表结构。
+    report:
+      migrate-at-start: true
+      locations: db/migration/report
+
+  redis:
+    # cache Redis 客户端：同一个 Redis 实例的 DB 0，缓存设备详情和报表摘要。
+    cache:
+      hosts: redis://:123456@localhost:6379/0
+
+    # lock Redis 客户端：同一个 Redis 实例的 DB 1，模拟分布式锁。
+    lock:
+      hosts: redis://:123456@localhost:6379/1
+
+    # rate-limit Redis 客户端：同一个 Redis 实例的 DB 2，接口限流计数。
+    "rate-limit":
+      hosts: redis://:123456@localhost:6379/2
+
+    devservices:
+      # 关闭 Redis Dev Services，保证使用上面显式声明的三个 Redis 客户端。
+      enabled: false
+
+energy:
+  "rate-limit":
+    # 是否启用接口限流过滤器；测试环境会覆盖为 false。
+    enabled: true
+    # 每个 X-Client-Id 每分钟最多请求次数。
+    "per-minute": 100

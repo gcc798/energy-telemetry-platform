@@ -8,6 +8,16 @@ quarkus:
     # Jackson 序列化时忽略 null 字段，减少 REST 响应噪声。
     serialization-inclusion: non-null
 
+  micrometer:
+    # 启用 Micrometer 指标采集。引入 Prometheus registry 后默认暴露 /q/metrics。
+    enabled: true
+    export:
+      prometheus:
+        # Prometheus 抓取端点：GET /q/metrics。
+        enabled: true
+        # 默认值为 metrics，路径会挂在 Quarkus non-application root /q 下。
+        path: metrics
+
   datasource:
     devservices:
       # 关闭 Quarkus Dev Services，避免本机已有 PostgreSQL/Redis 时又自动拉起临时容器。

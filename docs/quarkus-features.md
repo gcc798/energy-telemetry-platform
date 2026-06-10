@@ -44,6 +44,7 @@
 | Flyway 迁移 | `quarkus-flyway`；`application.yaml` 中三个数据源都配置 `migrate-at-start: true`；`src/main/resources/db/migration/*` | 应用启动时自动迁移主数据、遥测和报表库表结构。 |
 | Redis Client | `quarkus-redis-client`；`application.yaml` 配置 `cache`、`lock`、`rate-limit` 三个 Redis 客户端；代码使用 `@RedisClientName` | 实现设备/报表缓存、分布式锁模拟、接口限流计数。 |
 | Hibernate Validator / Bean Validation | `quarkus-hibernate-validator`；DTO 使用 `@NotNull`、`@NotBlank`，Resource 参数使用 `@Valid` | 校验 REST 请求体。 |
+| Metrics / Micrometer / Prometheus | `quarkus-micrometer-registry-prometheus`；`application.yaml` 配置 `quarkus.micrometer.export.prometheus.*` | 暴露 Prometheus 抓取端点 `GET /q/metrics`，自动采集 HTTP、JVM、系统、Redis 等可用指标。 |
 | Jakarta REST Provider | `ApiExceptionMapper`、`RateLimitFilter` 使用 `@Provider` | 统一异常响应，并在请求进入业务逻辑前执行限流。 |
 | Quarkus Test | `quarkus-junit5`；测试类使用 `@QuarkusTest`、`@QuarkusTestResource(EnergyTestResource.class)` | 在 Quarkus 测试运行时中验证 CDI、REST、数据源、Redis 等集成。 |
 | 测试资源配置覆盖 | `EnergyTestResource` 实现 `QuarkusTestResourceLifecycleManager` | 测试启动 PostgreSQL/Redis Testcontainers，并覆盖 Quarkus 数据源和 Redis 配置。 |
@@ -69,14 +70,13 @@
 | REST Client | 未引入 `quarkus-rest-client` 或 `quarkus-rest-client-jackson` | 调用外部 HTTP 服务时可使用类型安全客户端。 |
 | OpenAPI / Swagger UI | 未引入 `quarkus-smallrye-openapi` | 需要自动生成接口文档、给前端或联调用 Swagger UI 时使用。 |
 | Health Check | 未引入 `quarkus-smallrye-health` | 需要 Kubernetes/负载均衡探活、数据库和 Redis 健康状态暴露时使用。 |
-| Metrics / Micrometer | 未引入 `quarkus-micrometer` | 需要 Prometheus 指标、接口耗时、JVM 指标、业务指标时使用。 |
 | OpenTelemetry / Tracing | 未引入 `quarkus-opentelemetry` | 需要链路追踪、跨服务调用观测时使用。 |
 | Security / OIDC / JWT | 未引入 `quarkus-oidc`、`quarkus-smallrye-jwt` 等安全扩展 | 需要登录、鉴权、服务间身份传递、角色权限时使用。 |
 | Scheduler | 未引入 `quarkus-scheduler`，日报通过 REST 手动触发 | 如果日报需要定时自动生成，可用 `@Scheduled`。 |
 | Reactive Messaging / Kafka / AMQP | 未引入消息扩展 | 遥测点位改为消息队列写入、削峰、异步消费时使用。 |
 | Fault Tolerance | 未引入 `quarkus-smallrye-fault-tolerance` | 调外部服务或 Redis/数据库操作需要重试、超时、熔断时使用。 |
 | Cache 扩展 | 未引入 `quarkus-cache` | 当前用 Redis 手写缓存；如果需要注解式方法缓存，可引入。 |
-| Transactions / Narayana JTA | 未引入 `quarkus-narayana-jta`，代码未使用 `@Transactional` | 需要跨多个写操作的事务边界，或 ORM/JTA 集成时使用。当前 jOOQ 写法应按数据源和业务显式控制事务。 |
+| 显式事务边界 | 运行时 features 中包含 `narayana-jta`，但业务代码未使用 `@Transactional`，jOOQ 写入当前没有显式事务封装 | 需要跨多个写操作的事务边界时，应补明确的事务策略。当前 jOOQ 写法应按数据源和业务显式控制事务。 |
 | Native executable | 未见 native profile、GraalVM/Mandrel 配置或构建命令 | 需要更快启动、更低内存、容器冷启动优化时使用；要额外验证 jOOQ、Jackson、Redis 等兼容性。 |
 | 容器镜像/Kubernetes 资源生成 | 未引入 `quarkus-container-image-*`、`quarkus-kubernetes` | 需要由 Quarkus 直接生成镜像或 Kubernetes/OpenShift YAML 时使用。 |
 | GraphQL / gRPC / WebSockets | 未引入对应扩展 | 需要非 REST API 形态时使用。 |
@@ -86,13 +86,13 @@
 
 ## 当前架构判断
 
-本项目已经使用了 Quarkus 的核心后端能力：REST、JSON、CDI、配置、多命名数据源、Flyway、Redis、Bean Validation 和 Quarkus 集成测试。数据访问策略明确选择 jOOQ，而不是 Hibernate ORM/Panache，因此当前工程更适合复杂 SQL、报表分析、多库隔离和显式数据访问控制。
+本项目已经使用了 Quarkus 的核心后端能力：REST、JSON、CDI、配置、多命名数据源、Flyway、Redis、Bean Validation、Prometheus 指标和 Quarkus 集成测试。数据访问策略明确选择 jOOQ，而不是 Hibernate ORM/Panache，因此当前工程更适合复杂 SQL、报表分析、多库隔离和显式数据访问控制。
 
 短期最值得补的 Quarkus 能力通常是：
 
 1. `quarkus-smallrye-openapi`：让 REST API 自动生成 Swagger UI，便于联调。
 2. `quarkus-smallrye-health`：暴露数据库、Redis、应用健康状态，便于部署探活。
-3. `quarkus-micrometer`：接入 Prometheus 指标，观察接口耗时和资源使用。
+3. 自定义业务 Meter：在已有 Prometheus 指标基础上，补充遥测写入量、日报生成耗时、缓存命中率等业务指标。
 4. `quarkus-scheduler`：如果日报要自动生成，可以把当前 REST 触发改为定时任务。
 5. `quarkus-smallrye-jwt` 或 `quarkus-oidc`：如果 API 要对外开放，需要补认证鉴权。
 

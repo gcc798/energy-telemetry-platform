@@ -152,6 +152,24 @@ curl 'http://localhost:8080/telemetry/raw-source?source=simulator'
 curl -X POST 'http://localhost:8080/reports/daily-energy?day=2026-06-09'
 ```
 
+## Prometheus 指标
+
+应用启用 Quarkus Micrometer Prometheus registry 后，默认在主 HTTP 端口暴露指标：
+
+```bash
+curl 'http://localhost:8080/q/metrics'
+```
+
+Prometheus scrape 配置示例：
+
+```yaml
+scrape_configs:
+  - job_name: energy-telemetry-platform
+    metrics_path: /q/metrics
+    static_configs:
+      - targets: ['localhost:8080']
+```
+
 ## 推荐阅读顺序
 
 1. `src/main/java/cn/energy/telemetry/config/JooqConfig.java`

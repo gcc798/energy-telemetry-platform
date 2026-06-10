@@ -96,6 +96,7 @@ mvn test
 ## 文档
 
 - [jOOQ 使用与工程实践](docs/jooq-practice.md)
+- [Quarkus 功能特性与本项目使用情况](docs/quarkus-features.md)
 - [Quarkus 常用命令](docs/quarkus-commands.md)
 
 ## 项目结构

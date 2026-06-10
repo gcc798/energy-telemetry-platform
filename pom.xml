@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>cn.energy</groupId>
-    <artifactId>energy-telemetry-platform</artifactId>
+    <artifactId>quarkus-energy-telemetry-platform</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <name>energy-telemetry-platform</name>
+    <name>quarkus-energy-telemetry-platform</name>
 
     <properties>
         <compiler-plugin.version>3.14.1</compiler-plugin.version>
